@@ -1,0 +1,70 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pr-target:
+    name: Pull request target
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate pull request branches
+        env:
+          PR_BASE: ${{ github.base_ref }}
+          PR_HEAD: ${{ github.head_ref }}
+          PR_HEAD_REPOSITORY: ${{ github.event.pull_request.head.repo.full_name }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          if [[ "$PR_BASE" == "develop" ]]; then exit 0; fi
+          if [[ "$PR_BASE" == "main" && "$PR_HEAD_REPOSITORY" == "$REPOSITORY" && ( "$PR_HEAD" == "develop" || "$PR_HEAD" == release/* ) ]]; then exit 0; fi
+          echo "Pull requests must target develop. Only develop or release/* branches from this repository may target main."
+          exit 1
+
+  test:
+    name: Test (Go ${{ matrix.go-version }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        go-version: ['1.25.x', 'stable']
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: ${{ matrix.go-version }}
+          cache-dependency-path: go.sum
+      - name: Test with race detector and coverage
+        run: go test -race -covermode=atomic -coverprofile=coverage.out ./...
+      - name: Summarize coverage
+        run: go tool cover -func=coverage.out
+      - name: Save coverage
+        uses: actions/upload-artifact@v7
+        with:
+          name: coverage-${{ matrix.go-version }}
+          path: coverage.out
+          if-no-files-found: error
+          retention-days: 7
+
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-go@v6
+        with:
+          go-version: '1.25.x'
+          cache-dependency-path: go.sum
+      - uses: golangci/golangci-lint-action@v9.3.0
+        with:
+          version: latest
+          args: --timeout=5m ./...
