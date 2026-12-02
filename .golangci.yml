@@ -1,0 +1,52 @@
+version: "2"
+
+linters:
+  enable:
+    - asciicheck
+    - copyloopvar
+    - depguard
+    - errorlint
+    - misspell
+    - nilerr
+    - nolintlint
+    - unconvert
+  settings:
+    depguard:
+      rules:
+        production:
+          list-mode: strict
+          files:
+            - $all
+            - "!$test"
+          allow:
+            - $gostd
+            - github.com/stochastic-parrots/gofuse$
+            - github.com/stochastic-parrots/gofuse/
+            - github.com/stochastic-parrots/gollections$
+            - github.com/stochastic-parrots/gollections/
+        tests:
+          list-mode: strict
+          files:
+            - $test
+          allow:
+            - $gostd
+            - github.com/stochastic-parrots/gofuse$
+            - github.com/stochastic-parrots/gofuse/
+            - github.com/stochastic-parrots/gollections$
+            - github.com/stochastic-parrots/gollections/
+    staticcheck:
+      checks:
+        - SA*
+        - S*
+  exclusions:
+    generated: lax
+    presets:
+      - comments
+      - common-false-positives
+      - legacy
+      - std-error-handling
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
