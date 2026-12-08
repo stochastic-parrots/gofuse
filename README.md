@@ -61,6 +61,32 @@ func main() {
 See [executable examples](circuitbreaker/window/example_test.go) for each
 strategy and a comparison of expiration boundaries.
 
+## Rules
+
+The `circuitbreaker/rule` package defines composable conditions for opening
+and closing a circuit breaker. Rules can evaluate total or consecutive outcomes
+and the failure rate. Failure rates are fractions, so `0.01` means 1%.
+
+```go
+package main
+
+import (
+	"fmt"
+
+	"github.com/stochastic-parrots/gofuse/circuitbreaker/rule"
+)
+
+func main() {
+	open := rule.ConsecutiveFailuresAtLeast(2).Or(rule.FailureRateAtLeast(0.5, 4))
+	var counts rule.Counters
+	counts.OnFailure()
+	counts.OnFailure()
+	fmt.Println(open(counts)) // true
+}
+```
+
+See [executable examples](circuitbreaker/rule/example_test.go) for each rule.
+
 ## Development
 
 Go 1.27 or newer is required. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and [CHANGELOG.md](CHANGELOG.md) for notable changes.
