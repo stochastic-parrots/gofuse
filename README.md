@@ -29,6 +29,38 @@ func main() {
 
 See a retry loop and examples of all three strategies in the [executable examples](backoff/example_test.go).
 
+## Window
+
+The `circuitbreaker/window` package counts recent successes and failures.
+`BySize` retains the latest outcomes, `ByTime` expires outcomes individually,
+and `ByTimeBuckets` groups outcomes into fixed-width buckets to bound storage.
+Each factory call creates an independent window. Time-based windows require
+nondecreasing timestamps, and shared windows require external synchronization.
+
+```go
+package main
+
+import (
+	"fmt"
+	"time"
+
+	"github.com/stochastic-parrots/gofuse/circuitbreaker/window"
+)
+
+func main() {
+	start := time.Now()
+	w := window.BySize(2)()
+	w.Record(start, window.Failure)
+	w.Record(start, window.Success)
+	w.Record(start, window.Success)
+	counts := w.Counts(start)
+	fmt.Println(counts.Successes, counts.Failures) // 2 0
+}
+```
+
+See [executable examples](circuitbreaker/window/example_test.go) for each
+strategy and a comparison of expiration boundaries.
+
 ## Development
 
-Go 1.25 or newer is required. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and [CHANGELOG.md](CHANGELOG.md) for notable changes.
+Go 1.27 or newer is required. See [CONTRIBUTING.md](CONTRIBUTING.md) for the development workflow and [CHANGELOG.md](CHANGELOG.md) for notable changes.

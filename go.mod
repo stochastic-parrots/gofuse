@@ -1,5 +1,5 @@
 module github.com/stochastic-parrots/gofuse
 
-go 1.25
+go 1.27.0
 
-require github.com/stochastic-parrots/gollections v1.0.0-beta.1.0.20261002171408-0e6404ef741d
+require github.com/stochastic-parrots/gollections v1.0.0
